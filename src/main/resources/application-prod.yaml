@@ -1,0 +1,39 @@
+spring:
+  data:
+    redis:
+      host: redis-local
+      port: 6379
+
+  datasource:
+    url: jdbc:mysql://mysql-database:3306/url_shortener
+    username: root
+    password: db8192
+
+  jpa:
+    hibernate:
+      ddl-auto: update   # schema managed externally in prod
+    show-sql: false
+
+  kafka:
+    bootstrap-servers: kafka-broker1:9092
+
+    consumer:
+      group-id: url-group
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      max-poll-records: 500
+
+    producer:
+      acks: all
+      retries: 5
+      batch-size: 16384
+      linger-ms: 5
+      buffer-memory: 33554432
+      compression-type: snappy
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+server:
+  port: 8081

@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+
+  mysql-database:
+    image: mysql:9.7.0
+    container_name: mysql-database
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: db8192
+      MYSQL_DATABASE: url_shortener
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - url-app-network
+
+  redis-local:
+    image: redis:latest
+    container_name: redis-local
+    restart: always
+    ports:
+      - "6379:6379"
+    networks:
+      - url-app-network
+
+  zookeeper:
+    image: zookeeper
+    container_name: zookeeper
+    restart: always
+    ports:
+      - "2181:2181"
+    networks:
+      - url-app-network
+
+  kafka-broker1:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: kafka-broker1
+    restart: always
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-broker1:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    depends_on:
+      - zookeeper
+    networks:
+      - url-app-network
+
+  urlshortener-app:
+    image: urlshortener-app:latest
+    container_name: urlshortener-app
+    restart: always
+    ports:
+      - "8081:8081"
+    depends_on:
+      - mysql-database
+      - redis-local
+      - kafka-broker1
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+    networks:
+      - url-app-network
+
+networks:
+  url-app-network:
+    driver: bridge
+
+volumes:
+  mysql-data:
